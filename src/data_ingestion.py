@@ -26,7 +26,6 @@ for file in file_names:
 
 
 
-# Connection to the Postgres container: user root, password root, database saas_production_grade, port 5432.
 # The host comes from the DB_HOST environment variable. It defaults to localhost when running on your computer.
 # Inside Docker Compose, DB_HOST is set to "postgres", the name of the database service.
 db_host = os.environ.get('DB_HOST', 'localhost')
@@ -38,5 +37,5 @@ engine = create_engine(f'postgresql+psycopg://{db_user}:{db_password}@{db_host}:
 # Write each DataFrame to a table of the same name. 'replace' drops and recreates the table on every run.
 for single_table in tables.items() :
     # single_table is (table name, DataFrame); index 0 is the name, index 1 is the DataFrame.
-    single_table[1].to_sql(name=single_table[0],con=engine,if_exists='replace')
+    single_table[1].to_sql(name=single_table[0],con=engine,if_exists='replace',index=False)
     print(f"table created:{single_table[0]} ")

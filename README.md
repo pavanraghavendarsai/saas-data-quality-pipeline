@@ -49,9 +49,13 @@ saas-data-quality-pipeline/
 │       ├── subscriptions_clean.csv
 │       ├── invoices_clean.csv
 │       └── payments_clean.csv
-│
+├── Docker/
+│   ├── Dockerfile
+│       
 ├── src/
-│   └── data_cleaning.py
+│   ├── data_cleaning.py
+│   ├── data_ingestion.py
+├── docker_compose.yaml
 │
 ├── .gitignore
 └── README.md
@@ -197,84 +201,3 @@ Potential future extensions include:
 **Language:** Python
 **Primary Library:** Pandas
 
-## 6. How to Run Locally
-
-1. Clone the repository and move into the project folder:
-
-   ```bash
-   git clone https://github.com/pavanraghavendarsai/saas-data-quality-pipeline.git
-   cd saas-data-quality-pipeline
-   ```
-
-2. Install [uv](https://docs.astral.sh/uv/), then install the dependencies from the project root (the folder that contains `pyproject.toml`):
-
-   ```bash
-   uv sync
-   ```
-
-3. Run the cleaning script:
-
-   ```bash
-   uv run python src/data_cleaning.py
-   ```
-
-4. The cleaned files are saved to `data/processed/`.
-
-### Load the Cleaned Data into PostgreSQL
-
-`src/data_ingestion.py` reads the five CSV files in `data/processed/` and writes each one to a PostgreSQL table with the same name, without the `.csv` extension. Each run drops and recreates the tables, so running it again gives the same result.
-
-Before you run it:
-
-1. Start a PostgreSQL 18 container with `POSTGRES_USER=root`, `POSTGRES_PASSWORD=root`, and `POSTGRES_DB=saas_production_grade`, mapping port `5432`.
-2. Make sure `data/processed/` exists. Run the cleaning script first if it doesn't.
-
-Then run this from the project root:
-
-```bash
-uv run python src/data_ingestion.py
-```
-
-Each table prints a `table created:` line when it's written.
-
-The connection string is written directly in the script. That's fine for a local learning setup, but move the credentials into an environment variable before sharing the project.
-
-### Start PostgreSQL and pgAdmin with Docker Compose
-
-`docker_compose.yaml` starts a PostgreSQL 18 database and a pgAdmin web interface.
-
-```bash
-docker compose up -d
-```
-
-- PostgreSQL: `localhost:5432`, user `root`, password `root`, database `saas_production_grade`
-- pgAdmin: http://localhost:8085, login `admin@admin.com` / `root`. Connect to the server with host `postgres` and port `5432`, since pgAdmin reaches the database over the Compose network.
-
-Stop the services with `docker compose down`. Data is kept in named volumes, so it survives a stop. Use `docker compose down -v` only if you want to delete the data.
-
-### Run the Pipeline in Docker
-
-Create a `.env` file in the repo root (git ignores it) with these variables:
-
-```
-POSTGRES_USER=root
-POSTGRES_PASSWORD=root
-POSTGRES_DB=saas_production_grade
-PGADMIN_DEFAULT_EMAIL=admin@admin.com
-PGADMIN_DEFAULT_PASSWORD=root
-```
-
-Start the database, then build the pipeline image from the repo root:
-
-```bash
-docker compose -f docker_compose.yaml up -d
-docker build -f Docker/Dockerfile -t saas-pipeline .
-```
-
-Run the pipeline on the Compose network. `DB_HOST=postgres` points it at the database container:
-
-```bash
-docker run --rm --env-file .env -e DB_HOST=postgres --network saasproductiongradeproject_default saas-pipeline
-```
-
-The container runs the cleaning script, then the ingestion script, and prints a `table created:` line for each table.
