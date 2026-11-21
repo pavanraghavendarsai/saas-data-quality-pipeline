@@ -26,6 +26,11 @@ The project works with five CSV datasets:
 
 * Python
 * Pandas
+* SQLAlchemy and psycopg (connect Python to PostgreSQL)
+* PostgreSQL 18
+* Docker and Docker Compose
+* uv (Python package and environment manager)
+* pgAdmin
 * CSV
 * VS Code
 * Git and GitHub
@@ -49,14 +54,20 @@ saas-data-quality-pipeline/
 │       ├── subscriptions_clean.csv
 │       ├── invoices_clean.csv
 │       └── payments_clean.csv
+│
 ├── Docker/
-│   ├── Dockerfile
-│       
+│   └── Dockerfile
+│
 ├── src/
 │   ├── data_cleaning.py
 │   ├── data_ingestion.py
-├── docker_compose.yaml
+│   └── saas_production_grade_project/
+│       └── __init__.py
 │
+├── .python-version
+├── docker_compose.yaml
+├── pyproject.toml
+├── uv.lock
 ├── .gitignore
 └── README.md
 ```
@@ -65,7 +76,7 @@ saas-data-quality-pipeline/
 
 **Processed data:** Cleaned datasets exported by the Python script.
 
-**Source code:** Contains the data cleaning and validation logic.
+**Source code:** Contains the data cleaning and validation logic (`src/data_cleaning.py`) and the script that loads the cleaned data into PostgreSQL (`src/data_ingestion.py`).
 
 ## 4. Data Cleaning Operations
 
@@ -170,6 +181,69 @@ uv run python src/data_cleaning.py
 
 The script reads the original CSV files from `data/raw/`, performs cleaning and validation, and exports the resulting datasets into `data/processed/`.
 
+### Step 5: Start PostgreSQL and pgAdmin with Docker Compose
+
+Create a `.env` file in the project root. Git ignores it, so your passwords stay out of the repository:
+
+```
+POSTGRES_USER=root
+POSTGRES_PASSWORD=root
+POSTGRES_DB=saas_production_grade
+PGADMIN_DEFAULT_EMAIL=admin@admin.com
+PGADMIN_DEFAULT_PASSWORD=root
+```
+
+Start both services. The compose file has a non-standard name, so pass it with `-f`:
+
+```bash
+docker compose -f docker_compose.yaml up -d
+```
+
+* PostgreSQL: `localhost:5432`, user `root`, password `root`, database `saas_production_grade`
+* pgAdmin: http://localhost:8085, login `admin@admin.com` / `root`. To connect to the server in pgAdmin, use host `postgres` and port `5432`, because pgAdmin reaches the database over the Compose network.
+
+Stop the services with `docker compose -f docker_compose.yaml down`. Data is kept in named volumes, so it survives a stop. Use `docker compose -f docker_compose.yaml down -v` only if you want to delete the data.
+
+### Step 6: Load the Cleaned Data into PostgreSQL
+
+Run Step 4 first, so `data/processed/` contains the cleaned files, and make sure the database from Step 5 is running.
+
+`src/data_ingestion.py` reads the five CSV files in `data/processed/` and writes each one to a PostgreSQL table with the same name, without the `.csv` extension. Each run drops and recreates the tables, so running it again gives the same result.
+
+The script reads its connection settings from environment variables. `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` are required. `DB_HOST` is optional and defaults to `localhost`. Set the variables in your terminal before you run the script. In PowerShell:
+
+```powershell
+$env:POSTGRES_USER="root"
+$env:POSTGRES_PASSWORD="root"
+$env:POSTGRES_DB="saas_production_grade"
+```
+
+Then run this from the project root:
+
+```bash
+uv run python src/data_ingestion.py
+```
+
+Each table prints a `table created:` line when it's written.
+
+### Step 7: Run the Whole Pipeline in Docker
+
+The Dockerfile builds an image that runs the cleaning script and then the ingestion script. Run Step 5 first, so the database and its Compose network exist.
+
+Build the image from the project root:
+
+```bash
+docker build -f Docker/Dockerfile -t saas-pipeline .
+```
+
+Run it on the Compose network. `DB_HOST=postgres` points the script at the database container, and `--env-file .env` passes in the variables from your `.env` file:
+
+```bash
+docker run --rm --env-file .env -e DB_HOST=postgres --network saasproductiongradeproject_default saas-pipeline
+```
+
+The container prints a `table created:` line for each table.
+
 ## 8. Key Learning Outcomes
 
 Through this project, I gained practical experience with:
@@ -190,7 +264,6 @@ Potential future extensions include:
 
 * Refactoring the cleaning logic into reusable Python functions.
 * Adding automated tests using Pytest.
-* Loading the cleaned datasets into PostgreSQL.
 * Implementing SQL-based data transformations.
 * Introducing dbt for data modelling and testing.
 * Using Apache Airflow for workflow orchestration.
@@ -200,4 +273,3 @@ Potential future extensions include:
 **Project:** SaaS Data Quality Audit & Cleaning Pipeline
 **Language:** Python
 **Primary Library:** Pandas
-
