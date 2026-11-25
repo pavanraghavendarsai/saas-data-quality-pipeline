@@ -4,6 +4,7 @@
 import pandas as pd
 import os
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 
 # The processed files this script loads. Each name is also the source for the table name.
 file_names=['accounts_clean.csv','invoices_clean.csv','payments_clean.csv','plans_clean.csv','subscriptions_clean.csv']
@@ -32,7 +33,8 @@ db_host = os.environ.get('DB_HOST', 'localhost')
 db_user = os.environ['POSTGRES_USER']
 db_password = os.environ['POSTGRES_PASSWORD']
 db_name = os.environ['POSTGRES_DB']
-engine = create_engine(f'postgresql+psycopg://{db_user}:{db_password}@{db_host}:5432/{db_name}')
+
+engine = create_engine(URL.create(drivername='postgresql+psycopg', username=db_user, password=db_password, host=db_host, port=5432, database=db_name))
 
 # Write each DataFrame to a table of the same name. 'replace' drops and recreates the table on every run.
 for single_table in tables.items() :
