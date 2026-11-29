@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Python pipeline that cleans a SaaS subscription dataset and loads it into PostgreSQL."
 readme = "README.md"
 authors = [
-    { name = "Pavan", email = "ch.pavanraghavendrasai@gmail.com" }
+    { name = "Pavan", email = '91362720+pavanraghavendarsai@users.noreply.github.com' }
 ]
 requires-python = ">=3.13"
 dependencies = [
