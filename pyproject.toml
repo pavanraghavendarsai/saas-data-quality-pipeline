@@ -1,10 +1,10 @@
 [project]
 name = "saas-production-grade-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "Python pipeline that cleans a SaaS subscription dataset and loads it into PostgreSQL."
 readme = "README.md"
 authors = [
-    { name = "Your Name", email = "your-email@example.com" }
+    { name = "Pavan", email = "ch.pavanraghavendrasai@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [

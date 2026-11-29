@@ -4,11 +4,12 @@ import pandas as pd
 # =======================================================
 # 0. LOAD RAW DATASETS (Never modify these directly)
 # =======================================================
-accounts = pd.read_csv("data/raw/accounts.csv")
-invoices = pd.read_csv("data/raw/invoices.csv")
-payments = pd.read_csv("data/raw/payments.csv")
-plans = pd.read_csv("data/raw/plans.csv")
-subscriptions = pd.read_csv("data/raw/subscriptions.csv")
+file_path=((os.path.dirname(os.path.dirname(__file__))))
+accounts = pd.read_csv(os.path.join(file_path,'data','raw','accounts.csv'))
+invoices = pd.read_csv(os.path.join(file_path,'data','raw','invoices.csv'))
+payments = pd.read_csv(os.path.join(file_path,'data','raw','payments.csv'))
+plans = pd.read_csv(os.path.join(file_path,'data','raw','plans.csv'))
+subscriptions = pd.read_csv(os.path.join(file_path,'data','raw','subscriptions.csv'))
 
 datasets = {
     "accounts": accounts,
@@ -17,6 +18,7 @@ datasets = {
     "payments": payments,
     "plans": plans,
 }
+
 
 # =======================================================
 # OVERVIEW: HIGH-LEVEL CHECK ACROSS ALL 5 TABLES
