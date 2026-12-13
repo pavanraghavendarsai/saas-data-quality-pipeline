@@ -55,7 +55,7 @@ saas-data-quality-pipeline/
 │       ├── invoices_clean.csv
 │       └── payments_clean.csv
 │
-├── Docker/
+├── Dockerfile/
 │   └── Dockerfile
 │
 ├── src/
@@ -65,7 +65,7 @@ saas-data-quality-pipeline/
 │       └── __init__.py
 │
 ├── .python-version
-├── docker_compose.yaml
+├── compose.yaml
 ├── pyproject.toml
 ├── uv.lock
 ├── .gitignore
@@ -193,16 +193,16 @@ PGADMIN_DEFAULT_EMAIL=admin@admin.com
 PGADMIN_DEFAULT_PASSWORD=root
 ```
 
-Start both services. The compose file has a non-standard name, so pass it with `-f`:
+Start the database and pgAdmin. Naming the two services leaves out the `app` service, which Step 7 covers:
 
 ```bash
-docker compose -f docker_compose.yaml up -d
+docker compose up -d postgres pgadmin
 ```
 
 * PostgreSQL: `localhost:5432`, user `root`, password `root`, database `saas_production_grade`
 * pgAdmin: http://localhost:8085, login `admin@admin.com` / `root`. To connect to the server in pgAdmin, use host `postgres` and port `5432`, because pgAdmin reaches the database over the Compose network.
 
-Stop the services with `docker compose -f docker_compose.yaml down`. Data is kept in named volumes, so it survives a stop. Use `docker compose -f docker_compose.yaml down -v` only if you want to delete the data.
+Stop the services with `docker compose down`. Data is kept in named volumes, so it survives a stop. Use `docker compose down -v` only if you want to delete the data.
 
 ### Step 6: Load the Cleaned Data into PostgreSQL
 
@@ -228,21 +228,33 @@ Each table prints a `table created:` line when it's written.
 
 ### Step 7: Run the Whole Pipeline in Docker
 
-The Dockerfile builds an image that runs the cleaning script and then the ingestion script. Run Step 5 first, so the database and its Compose network exist.
+The Dockerfile builds an image that runs the cleaning script and then the ingestion script. The `app` service in `compose.yaml` runs that image and sets `DB_HOST=postgres`, so the script reaches the database container. You need the `.env` file from Step 5, but not Steps 3, 4 or 6.
 
-Build the image from the project root:
-
-```bash
-docker build -f Docker/Dockerfile -t saas-pipeline .
-```
-
-Run it on the Compose network. `DB_HOST=postgres` points the script at the database container, and `--env-file .env` passes in the variables from your `.env` file:
+Build the image from the project root. Compose does not build it for you and expects the name `saas:dev`:
 
 ```bash
-docker run --rm --env-file .env -e DB_HOST=postgres --network saasproductiongradeproject_default saas-pipeline
+docker build -f Dockerfile/Dockerfile -t saas:dev .
 ```
 
-The container prints a `table created:` line for each table.
+Start the whole stack:
+
+```bash
+docker compose up -d
+```
+
+Check the result. A successful run prints a `table created:` line for each table, then the `app` container exits:
+
+```bash
+docker compose logs app
+```
+
+`depends_on` starts PostgreSQL before `app`, but does not wait until it accepts connections. If the log shows `Connection refused`, run the pipeline again:
+
+```bash
+docker compose run --rm app
+```
+
+After you change the code or data, build the image again.
 
 ## 8. Key Learning Outcomes
 
