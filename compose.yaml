@@ -11,7 +11,13 @@ services:
       - "5432:5432"
     volumes:
       - saas_data:/var/lib/postgresql
-    
+    # -h 127.0.0.1 checks over TCP, so the temporary server Postgres runs during first-time setup does not count as ready.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   app:
     image: saas:dev
     container_name: saas_app
@@ -23,7 +29,8 @@ services:
       
 
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 
   pgadmin:

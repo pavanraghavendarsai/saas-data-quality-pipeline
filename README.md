@@ -248,7 +248,7 @@ Check the result. A successful run prints a `table created:` line for each table
 docker compose logs app
 ```
 
-`depends_on` starts PostgreSQL before `app`, but does not wait until it accepts connections. If the log shows `Connection refused`, run the pipeline again:
+The `postgres` service has a healthcheck, and `app` starts only after the database accepts connections. To run the pipeline again while the stack is up:
 
 ```bash
 docker compose run --rm app
